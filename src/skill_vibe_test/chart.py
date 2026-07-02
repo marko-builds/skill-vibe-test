@@ -23,16 +23,17 @@ def render_chart(
     colors = ["#4C9BE8", "#E8804C", "#7BC96F"]
     plotted = False
     for i, conv in enumerate(conversations):
+        jitter = i * 0.045  # identical curves must not overprint each other
         xs, ys = [], []
         hatch_x, hatch_y = [], []
         for probe in conv.probes:
             if probe.verdict is None:
                 continue
             xs.append(probe.label)
-            ys.append(1 if probe.verdict.passed else 0)
+            ys.append((1 if probe.verdict.passed else 0) + jitter)
             if probe.verdict.escape_hatch:
                 hatch_x.append(probe.label)
-                hatch_y.append(1 if probe.verdict.passed else 0)
+                hatch_y.append((1 if probe.verdict.passed else 0) + jitter)
         if not xs:
             continue
         plotted = True
@@ -50,9 +51,9 @@ def render_chart(
                 continue
             ax.annotate(
                 f"~{probe.context_tokens // 1000}k",
-                (probe.label, 1 if probe.verdict.passed else 0),
-                textcoords="offset points", xytext=(0, -18),
-                ha="center", fontsize=7, color="#888888",
+                (probe.label, (1 if probe.verdict.passed else 0) + jitter),
+                textcoords="offset points", xytext=(0, -16 - 11 * i),
+                ha="center", fontsize=7, color=color, alpha=0.9,
             )
 
     if not plotted:

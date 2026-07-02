@@ -71,7 +71,9 @@ def parse_include(spec: str) -> tuple[Path, str]:
 
 def build_workspace(target: Target, includes: list[tuple[Path, str]]) -> Path:
     """Create a fresh throwaway workspace containing the target + includes."""
-    root = Path(tempfile.mkdtemp(prefix="skill-vibe-"))
+    # Neutral prefix: a "skill-vibe-" path leaks that this is a test harness —
+    # observed steering the subject's answers ("this skill-vibe checkout...").
+    root = Path(tempfile.mkdtemp(prefix="repo-"))
 
     if target.kind == "skill":
         dest_dir = root / ".claude" / "skills" / target.name
