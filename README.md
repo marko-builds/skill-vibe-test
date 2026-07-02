@@ -42,10 +42,12 @@ Requires Python ≥ 3.10 and [Claude Code](https://docs.anthropic.com/en/docs/cl
 (all model calls route through your existing `claude` CLI — no API key handling).
 
 ```bash
-uv tool install skill-vibe-test   # or: pipx install skill-vibe-test
-# from a checkout:
+uv tool install git+https://github.com/marko-builds/skill-vibe-test
+# or from a checkout:
 uv tool install .
 ```
+
+(PyPI package pending.)
 
 ## Usage
 
