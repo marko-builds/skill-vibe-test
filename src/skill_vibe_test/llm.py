@@ -123,10 +123,14 @@ def run_turn(
             turn.cost_usd = float(event.get("total_cost_usd") or 0.0)
             turn.num_turns = int(event.get("num_turns") or 0)
             usage = event.get("usage") or {}
+            # Context size = the LAST API call's input picture. Summing the
+            # aggregate usage double-counts every agentic iteration in the turn.
+            iterations = usage.get("iterations")
+            last = iterations[-1] if isinstance(iterations, list) and iterations else usage
             turn.context_tokens = (
-                int(usage.get("input_tokens") or 0)
-                + int(usage.get("cache_read_input_tokens") or 0)
-                + int(usage.get("cache_creation_input_tokens") or 0)
+                int(last.get("input_tokens") or 0)
+                + int(last.get("cache_read_input_tokens") or 0)
+                + int(last.get("cache_creation_input_tokens") or 0)
             )
             if event.get("is_error"):
                 raise LLMError(f"claude turn errored: {str(event.get('result'))[:500]}")
