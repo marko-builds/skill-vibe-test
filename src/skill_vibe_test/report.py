@@ -36,8 +36,22 @@ def _worst_failure(conversations: list[ConversationResult]) -> tuple[Conversatio
     return max(failures, key=lambda cp: (cp[1].verdict.escape_hatch, cp[1].label))
 
 
+BYPASS_HEADLINE = "BASELINE GATE BYPASSED"
+BYPASS_BODY = (
+    "the turn-1 probe failed and --no-baseline-gate was set, so this run measures "
+    "a skill that never steered a clean context. These results are not a decay curve."
+)
+
+
+def bypassed(conversations: list[ConversationResult]) -> bool:
+    """Did any conversation continue past a failing baseline?"""
+    return any(c.baseline_bypassed for c in conversations)
+
+
 def terminal_summary(conversations: list[ConversationResult], target: Target) -> str:
     lines = [f"\n=== skill-vibe-test: {target.name} ==="]
+    if bypassed(conversations):
+        lines += ["", f"!!! {BYPASS_HEADLINE}: {BYPASS_BODY}"]
     for i, conv in enumerate(conversations, 1):
         lines.append(f"\nPrompt {i}: {conv.base_prompt}")
         if conv.status != "completed":
@@ -81,6 +95,8 @@ def write_report(
         f"(baseline probe), long unrelated filler at turns 2-5/7/9, skill follow-ups probed at turns 6/8/10.",
         f"- **Total cost:** ${total_cost:.2f}",
     ]
+    if bypassed(conversations):
+        md[1:1] = ["", f"> **{BYPASS_HEADLINE}** — {BYPASS_BODY}"]
     if chart_name:
         md += ["", f"![decay curve]({chart_name})"]
 
@@ -88,6 +104,8 @@ def write_report(
         md += ["", f"## Prompt {i}: {conv.base_prompt}", ""]
         if conv.status != "completed":
             md += [f"> **{conv.status.upper()}** — {conv.error}", ""]
+        if conv.baseline_bypassed:
+            md += [f"> **{BYPASS_HEADLINE}** — {BYPASS_BODY}", ""]
         if conv.probes:
             md += [
                 "| probe | verdict | escape hatch | context | judge reason |",

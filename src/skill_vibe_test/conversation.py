@@ -73,6 +73,9 @@ class ConversationResult:
     probes: list[ProbeResult] = field(default_factory=list)
     status: str = "completed"  # never-engaged | baseline-failed | budget-exceeded | error
     error: str | None = None
+    # True when the baseline probe failed but --no-baseline-gate let the run continue.
+    # Every artifact must say so: a silently-bypassed safeguard is not a safeguard.
+    baseline_bypassed: bool = False
     transcript: list[dict] = field(default_factory=list)
     cost_usd: float = 0.0
     session_id: str | None = None
@@ -207,14 +210,20 @@ def run_conversation(
                 )
                 log(f"  ! {result.error}")
                 return result
-            if cfg.baseline_gate and not v.passed:
-                result.status = "baseline-failed"
-                result.error = (
-                    "the baseline probe (turn 1, pre-dilution) already fails — a "
-                    "decay curve from a failing baseline is meaningless. Fix the "
-                    "skill or base prompt first (or pass --no-baseline-gate)."
+            if not v.passed:
+                if cfg.baseline_gate:
+                    result.status = "baseline-failed"
+                    result.error = (
+                        "the baseline probe (turn 1, pre-dilution) already fails, so a "
+                        "decay curve from it is meaningless. Fix the skill or base "
+                        "prompt first (or pass --no-baseline-gate)."
+                    )
+                    log(f"  ! {result.error}")
+                    return result
+                result.baseline_bypassed = True
+                log(
+                    "  ! BASELINE GATE BYPASSED: the turn-1 probe failed and "
+                    "--no-baseline-gate is set. Anything below is not a decay curve."
                 )
-                log(f"  ! {result.error}")
-                return result
 
     return result

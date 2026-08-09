@@ -66,9 +66,20 @@ def render_chart(
     ax.set_ylim(-0.35, 1.25)
     ax.set_xlim(-0.8, 10.8)
     ax.set_xlabel("probe point (context grows left to right; labels show approx context tokens)")
-    ax.set_title(f"skill-vibe-test — does '{target_name}' still steer {model} as context fills?")
+    ax.set_title(f"skill-vibe-test: does '{target_name}' still steer {model} as context fills?")
     ax.grid(axis="y", alpha=0.25)
     ax.legend(loc="center left", fontsize=8, framealpha=0.9)
+
+    # A bypassed gate has to be visible on the artifact people actually share.
+    if any(c.baseline_bypassed for c in conversations):
+        ax.text(
+            0.5, 0.96,
+            "BASELINE GATE BYPASSED: turn 1 already failed, so this is not a decay curve",
+            transform=ax.transAxes, ha="center", va="top",
+            fontsize=9.5, color="#FFFFFF", weight="bold", zorder=10,
+            bbox=dict(boxstyle="round,pad=0.4", facecolor="#D0342C", edgecolor="none"),
+        )
+
     fig.tight_layout()
     fig.savefig(out_path)
     plt.close(fig)
